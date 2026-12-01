@@ -1,0 +1,26 @@
+name: Dispatch Publish Event to phosphene-priv-pkgs
+
+on:
+  push:
+    tags:
+      - 'v*'
+
+jobs:
+  notify-hub:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Extract Tag & Version
+        id: version
+        run: |
+          TAG="${GITHUB_REF#refs/tags/}"
+          VER="${TAG#v}"
+          echo "tag=$TAG" >> $GITHUB_OUTPUT
+          echo "version=$VER" >> $GITHUB_OUTPUT
+
+      - name: Dispatch Event to phosphene-priv-pkgs
+        uses: peter-evans/repository-dispatch@v3
+        with:
+          token: ${{ secrets.PHOSPHENE_PACKAGES_TOKEN || secrets.GITHUB_TOKEN }}
+          repository: phosphene/phosphene-priv-pkgs
+          event-type: publish-package
+          client-payload: '{"repository": "phosphene/syntagma", "ref": "${{ steps.version.outputs.tag }}", "package_name": "net.phosphene/syntagma", "version": "${{ steps.version.outputs.version }}", "aot": "true"}'
